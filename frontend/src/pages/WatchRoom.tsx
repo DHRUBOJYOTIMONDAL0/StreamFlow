@@ -25,8 +25,9 @@ export function WatchRoom({ socket, roomId, onExit }: Props) {
     const onChanged = ({ media, playback: nextPlayback }: { media: RoomState['media']; playback: PlaybackState }) => setRoom(current => current ? { ...current, media, playback: nextPlayback } : current);
     const onMessage = (message: ChatMessage) => setMessages(current => [...current, message]);
     const onError = (message: string) => setJoinError(message);
+    const onConnectError = () => setJoinError('Could not connect to the StreamFlow server. Check the backend deployment and try again.');
     const onLeft = () => setMediaError('A participant left the room.');
-    socket.on('room:state', onState); socket.on('video:sync', onSync); socket.on('video:changed', onChanged); socket.on('chat:message', onMessage); socket.on('room:error', onError); socket.on('participant:left', onLeft);
+    socket.on('room:state', onState); socket.on('video:sync', onSync); socket.on('video:changed', onChanged); socket.on('chat:message', onMessage); socket.on('room:error', onError); socket.on('connect_error', onConnectError); socket.on('participant:left', onLeft);
     if (!socket.connected) socket.connect();
     const enter = () => {
       if (isHost) {
@@ -41,7 +42,7 @@ export function WatchRoom({ socket, roomId, onExit }: Props) {
       }
     };
     if (socket.connected) enter(); else socket.once('connect', enter);
-    return () => { socket.off('room:state', onState); socket.off('video:sync', onSync); socket.off('video:changed', onChanged); socket.off('chat:message', onMessage); socket.off('room:error', onError); socket.off('participant:left', onLeft); socket.off('connect', enter); };
+    return () => { socket.off('room:state', onState); socket.off('video:sync', onSync); socket.off('video:changed', onChanged); socket.off('chat:message', onMessage); socket.off('room:error', onError); socket.off('connect_error', onConnectError); socket.off('participant:left', onLeft); socket.off('connect', enter); };
   }, [socket, roomId, isHost]);
 
   useEffect(() => {

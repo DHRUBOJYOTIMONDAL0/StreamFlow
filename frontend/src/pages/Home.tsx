@@ -27,12 +27,14 @@ export function Home({ socket, onRoom }: Props) {
     try {
       const media = await getMedia();
       if (!socket.connected) socket.connect();
+      const onConnectError = () => { socket.off('connect', create); setLoading(false); setError('Could not connect to the StreamFlow server. Check the deployed backend URL and try again.'); };
       const create = () => socket.emit('room:create', { name: name.trim(), media }, (result: any) => {
+        socket.off('connect_error', onConnectError);
         setLoading(false); if (!result?.ok) return setError(result?.error || 'Could not create room.');
         sessionStorage.setItem('sf-host-room', result.room.id); sessionStorage.setItem('sf-host-socket', result.selfId); sessionStorage.setItem('sf-name', name.trim()); sessionStorage.setItem('sf-room-state', JSON.stringify(result.room));
         onRoom(result.room.id, true);
       });
-      if (socket.connected) create(); else socket.once('connect', create);
+      if (socket.connected) create(); else { socket.once('connect', create); socket.once('connect_error', onConnectError); }
     } catch (e) { setLoading(false); setError(e instanceof Error ? e.message : 'Could not start room.'); }
   }
   function joinRoom() {

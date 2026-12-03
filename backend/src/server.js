@@ -12,7 +12,7 @@ import { registerSocketHandlers } from './sockets/registerSocketHandlers.js';
 import { cleanupRooms } from './services/roomStore.js';
 
 const app = express(); const server = http.createServer(app);
-const allowedOrigins = config.clientOrigin.split(',').map((v) => v.trim());
+const allowedOrigins = config.clientOrigin.split(',').map((v) => v.trim().replace(/\/$/, '')).filter(Boolean);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
 app.use(cors({ origin: allowedOrigins, methods: ['GET', 'POST'], credentials: true }));
 app.use(express.json({ limit: '100kb' }));
