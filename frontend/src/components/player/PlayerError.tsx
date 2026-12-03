@@ -1,0 +1,1 @@
+export function PlayerError({ message, externalUrl }: { message: string; externalUrl?: string }) { return <div className="player-state player-error"><strong>Playback unavailable</strong><span>{message}</span>{externalUrl && <a href={externalUrl} target="_blank" rel="noopener noreferrer">Open original website</a>}</div>; }

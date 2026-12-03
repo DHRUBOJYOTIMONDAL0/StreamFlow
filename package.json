@@ -1,0 +1,19 @@
+{
+  "name": "streamflow-watch-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time watch party with shared video, local media upload, chat and WebRTC webcam signaling.",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "test": "npm test --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
