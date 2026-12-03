@@ -2,6 +2,8 @@ import { createRoom, getRoom, publicRoom, removeParticipant } from '../services/
 
 const cleanName = (value) => String(value || '').trim().replace(/[<>\u0000-\u001f]/g, '').slice(0, 28);
 const cleanText = (value) => String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 1000);
+const driveHosts = new Set(['drive.google.com', 'www.drive.google.com', 'docs.google.com', 'www.docs.google.com']);
+const driveIdPattern = /^[A-Za-z0-9_-]{10,200}$/;
 const validMedia = (media) => {
   if (!media || typeof media !== 'object') return null;
   const url = String(media.url || '');
@@ -9,7 +11,15 @@ const validMedia = (media) => {
   try {
     const parsed = new URL(url);
     if (!['http:', 'https:'].includes(parsed.protocol)) return null;
-    return { type: 'url', kind: typeof media.kind === 'string' ? media.kind : undefined, url: parsed.href, title: String(media.title || parsed.hostname).slice(0, 160) };
+    if (media.kind === 'google-drive') {
+      const driveId = String(media.driveFileId || '').trim();
+      if (!driveIdPattern.test(driveId) || !driveHosts.has(parsed.hostname.toLowerCase()) || parsed.pathname !== `/file/d/${driveId}/preview`) return null;
+      const previewUrl = `https://drive.google.com/file/d/${driveId}/preview`;
+      const externalUrl = typeof media.externalUrl === 'string' ? new URL(media.externalUrl) : parsed;
+      if (!['http:', 'https:'].includes(externalUrl.protocol) || !driveHosts.has(externalUrl.hostname.toLowerCase())) return null;
+      return { type: 'url', kind: 'google-drive', provider: 'Google Drive', driveFileId: driveId, url: previewUrl, embedUrl: previewUrl, externalUrl: externalUrl.href, title: String(media.title || 'Google Drive video').slice(0, 160) };
+    }
+    return { type: 'url', kind: typeof media.kind === 'string' ? media.kind : undefined, provider: typeof media.provider === 'string' ? media.provider.slice(0, 80) : undefined, url: parsed.href, title: String(media.title || parsed.hostname).slice(0, 160) };
   } catch { return null; }
 };
 

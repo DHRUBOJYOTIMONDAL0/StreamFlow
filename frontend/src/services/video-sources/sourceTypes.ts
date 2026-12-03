@@ -14,6 +14,7 @@ export type DetectedVideoSource = {
   provider?: string;
   videoId?: string;
   playlistId?: string;
+  driveFileId?: string;
   embedUrl?: string;
   externalUrl?: string;
   capabilities: SourceCapabilities;

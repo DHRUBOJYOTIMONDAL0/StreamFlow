@@ -46,7 +46,7 @@ export function Home({ socket, onRoom }: Props) {
       <div className="start-card">
         <div className="card-title"><div className="card-icon"><MonitorPlay size={19}/></div><div><h2>Start a watch party</h2><p>Choose a video and create your room.</p></div></div>
         <label className="field-label">VIDEO SOURCE</label>
-        <div className="url-field"><Link2 size={18}/><input value={url} onChange={e => { setUrl(e.target.value); setFile(null); }} placeholder="Paste YouTube, Vimeo, MP4, HLS or an approved embed URL…"/></div>
+        <div className="url-field"><Link2 size={18}/><input value={url} onChange={e => { setUrl(e.target.value); setFile(null); }} placeholder="Paste YouTube, Vimeo, Google Drive, MP4, HLS or an approved embed URL…"/></div>
         <div className="or-divider"><span>OR</span></div>
         <input ref={fileRef} type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-matroska,.mkv" hidden onChange={e => { setFile(e.target.files?.[0] || null); if (e.target.files?.[0]) setUrl(''); }}/>
         <button className={`file-picker ${file ? 'selected' : ''}`} onClick={() => fileRef.current?.click()}><Upload size={18}/><span>{file ? file.name : 'Choose a video from your computer'}</span><small>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Downloads · Desktop · Any folder'}</small></button>

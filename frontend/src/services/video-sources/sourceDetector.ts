@@ -10,5 +10,5 @@ export function detectVideoSource(value: string): DetectedVideoSource {
 }
 
 export function mediaFromDetected(source: DetectedVideoSource): MediaSource {
-  return { type: 'url', url: source.url, title: source.title, kind: source.kind, provider: source.provider, externalUrl: source.externalUrl, embedUrl: source.embedUrl, videoId: source.videoId, playlistId: source.playlistId };
+  return { type: 'url', url: source.url, title: source.title, kind: source.kind, provider: source.provider, externalUrl: source.externalUrl, embedUrl: source.embedUrl, videoId: source.videoId, playlistId: source.playlistId, driveFileId: source.driveFileId };
 }
