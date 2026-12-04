@@ -10,7 +10,7 @@ import type { ChatMessage, Participant, PlaybackState, RoomState } from '../type
 type Props = { socket: Socket; roomId: string; onExit: () => void };
 export function WatchRoom({ socket, roomId, onExit }: Props) {
   const [room, setRoom] = useState<RoomState | null>(null); const [selfId, setSelfId] = useState(''); const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [name, setName] = useState(sessionStorage.getItem('sf-name') || ''); const [joinError, setJoinError] = useState(''); const [joining, setJoining] = useState(false); const [cameraOn, setCameraOn] = useState(true); const [micOn, setMicOn] = useState(true); const [localStream, setLocalStream] = useState<MediaStream | null>(null); const [mediaError, setMediaError] = useState(''); const [chatOpen, setChatOpen] = useState(true); const [chatSide, setChatSide] = useState<'left' | 'right'>('right'); const [chatWidth, setChatWidth] = useState(320); const [copied, setCopied] = useState(false); const [playerError, setPlayerError] = useState('');
+  const [name, setName] = useState(sessionStorage.getItem('sf-name') || ''); const [joinError, setJoinError] = useState(''); const [joining, setJoining] = useState(false); const [cameraOn, setCameraOn] = useState(true); const [micOn, setMicOn] = useState(true); const [localStream, setLocalStream] = useState<MediaStream | null>(null); const [mediaError, setMediaError] = useState(''); const [mediaRetry, setMediaRetry] = useState(0); const [chatOpen, setChatOpen] = useState(true); const [chatSide, setChatSide] = useState<'left' | 'right'>('right'); const [chatWidth, setChatWidth] = useState(320); const [copied, setCopied] = useState(false); const [playerError, setPlayerError] = useState('');
   const storedHostRoom = sessionStorage.getItem('sf-host-room'); const storedHostSocket = sessionStorage.getItem('sf-host-socket');
   const storedAsHost = !!(storedHostRoom === roomId && storedHostSocket && storedHostSocket === socket.id);
   const isHost = room ? room.participants.some(person => person.id === selfId && person.isHost) : storedAsHost;
@@ -48,12 +48,30 @@ export function WatchRoom({ socket, roomId, onExit }: Props) {
   useEffect(() => {
     if (!room || localStream) return;
     let active = true;
-    navigator.mediaDevices?.getUserMedia({ video: true, audio: true }).then(stream => {
+    const getMedia = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not support camera and microphone access.');
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch (combinedError) {
+        // Keep the working device when a camera or microphone is blocked/busy.
+        const tracks: MediaStreamTrack[] = [];
+        try { tracks.push(...(await navigator.mediaDevices.getUserMedia({ video: true })).getVideoTracks()); } catch { /* camera unavailable */ }
+        try { tracks.push(...(await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()); } catch { /* microphone unavailable */ }
+        if (!tracks.length) throw combinedError;
+        return new MediaStream(tracks);
+      }
+    };
+    getMedia().then(stream => {
       if (!active) { stream.getTracks().forEach(track => track.stop()); return; }
-      setLocalStream(stream); setMediaError('');
-    }).catch(() => { if (active) setMediaError('Camera/microphone permission was not granted. You can still watch and chat. Enable them from your browser settings and reload to retry.'); });
+      setLocalStream(stream);
+      setCameraOn(stream.getVideoTracks().length > 0);
+      setMicOn(stream.getAudioTracks().length > 0);
+      setMediaError('');
+    }).catch(() => {
+      if (active) setMediaError('Camera/microphone access is unavailable. Allow both permissions in your browser, use HTTPS (or localhost), then retry.');
+    });
     return () => { active = false; };
-  }, [room?.id]);
+  }, [room?.id, localStream, mediaRetry]);
   useEffect(() => { if (localStream) localStream.getVideoTracks().forEach(track => track.enabled = cameraOn); }, [cameraOn, localStream]);
   useEffect(() => { if (localStream) localStream.getAudioTracks().forEach(track => track.enabled = micOn); }, [micOn, localStream]);
   useEffect(() => () => localStream?.getTracks().forEach(track => track.stop()), [localStream]);
@@ -82,7 +100,7 @@ export function WatchRoom({ socket, roomId, onExit }: Props) {
           {remotePeers.map((peer, index) => <WebcamTile key={peer.id} name={peer.name} stream={peer.stream} initialPosition={{ x: 210 + (index % 3) * 200, y: 12 + Math.floor(index / 3) * 145 }}/>) }
         </div>
         {playerError && <div className="notice-banner">{playerError}</div>}
-        {mediaError && <div className="notice-banner">{mediaError}</div>}
+        {mediaError && <div className="notice-banner"><span>{mediaError}</span><button className="media-retry" onClick={() => { setMediaError(''); setMediaRetry(value => value + 1); }}>Enable camera &amp; mic</button></div>}
         <div className="stage-toolbar"><div className="toolbar-left"><span className="connection-indicator"><Wifi size={14}/> Connected</span><span className="source-label">{room.media?.type === 'local' ? 'HOST UPLOADED VIDEO' : `${room.media?.provider || room.media?.kind || 'ONLINE VIDEO SOURCE'}`}</span></div><div className="toolbar-right"><button className={`control-pill ${cameraOn ? 'active' : ''}`} onClick={() => setCameraOn(v => !v)}>{cameraOn ? <Video size={15}/> : <VideoOff size={15}/>} Camera</button><button className={`control-pill ${micOn ? 'active' : ''}`} onClick={() => setMicOn(v => !v)}>{micOn ? <Mic size={15}/> : <MicOff size={15}/>} Mic</button><button className={`control-pill ${chatOpen ? 'active' : ''}`} onClick={() => setChatOpen(v => !v)}><MessageCircle size={15}/> Chat</button>{chatOpen && <button className="control-pill" onClick={() => setChatSide(v => v === 'right' ? 'left' : 'right')}>Move chat {chatSide === 'right' ? 'left' : 'right'}</button>}</div></div>
         <div className="participant-strip"><div className="section-label">IN THIS ROOM</div>{participants.map(person => <div className="participant-chip" key={person.id}><span className="avatar">{person.name.slice(0, 1).toUpperCase()}</span><span>{person.name}{person.id === selfId ? ' (you)' : ''}</span>{person.isHost && <small>HOST</small>}</div>)}</div>
       </section>
